@@ -5,7 +5,14 @@ DB_PATH="${VM2_DB_PATH:-/var/lib/vm2/vm2.fdb}"
 DB_USER="${VM2_DB_USER:-SYSDBA}"
 DB_PASSWORD="${VM2_DB_PASSWORD:-masterkey}"
 SQL_DIR="${VM2_SQL_DIR:-/opt/vm2/sql}"
-ISQL="${ISQL:-isql-fb}"
+ISQL="${ISQL:-}"
+if [ -z "$ISQL" ]; then
+    if [ -x /opt/RedDatabase/bin/isql ]; then
+        ISQL=/opt/RedDatabase/bin/isql
+    else
+        ISQL=isql-fb
+    fi
+fi
 LOAD_SEED="${VM2_LOAD_SEED:-1}"
 FB_USER="${VM2_FB_USER:-auto}"
 FB_GROUP="${VM2_FB_GROUP:-auto}"
@@ -15,7 +22,12 @@ log() {
 }
 
 if [ "$FB_USER" = "auto" ] || [ -z "$FB_USER" ]; then
-    FB_USER="$(systemctl show firebird.service -p User --value 2>/dev/null || true)"
+    for unit in reddatabase.service firebird.service; do
+        FB_USER="$(systemctl show "$unit" -p User --value 2>/dev/null || true)"
+        if [ -n "$FB_USER" ] && [ "$FB_USER" != "root" ]; then
+            break
+        fi
+    done
 fi
 
 if [ -z "$FB_USER" ] || [ "$FB_USER" = "root" ]; then
@@ -24,7 +36,7 @@ if [ -z "$FB_USER" ] || [ "$FB_USER" = "root" ]; then
 fi
 
 if [ -z "$FB_USER" ] || [ "$FB_USER" = "root" ]; then
-    for user in firebird reddatabase; do
+    for user in reddatabase firebird; do
         if getent passwd "$user" >/dev/null 2>&1; then
             FB_USER="$user"
             break
@@ -33,7 +45,12 @@ if [ -z "$FB_USER" ] || [ "$FB_USER" = "root" ]; then
 fi
 
 if [ "$FB_GROUP" = "auto" ] || [ -z "$FB_GROUP" ]; then
-    FB_GROUP="$(systemctl show firebird.service -p Group --value 2>/dev/null || true)"
+    for unit in reddatabase.service firebird.service; do
+        FB_GROUP="$(systemctl show "$unit" -p Group --value 2>/dev/null || true)"
+        if [ -n "$FB_GROUP" ]; then
+            break
+        fi
+    done
 fi
 
 if [ -z "$FB_GROUP" ]; then
@@ -41,7 +58,12 @@ if [ -z "$FB_GROUP" ]; then
 fi
 
 if [ -z "$FB_GROUP" ]; then
-    FB_GROUP="firebird"
+    for group in reddatabase firebird; do
+        if getent group "$group" >/dev/null 2>&1; then
+            FB_GROUP="$group"
+            break
+        fi
+    done
 fi
 
 have_owner() {
@@ -63,17 +85,17 @@ restore_context() {
 }
 
 check_server() {
-    if ! systemctl is-active --quiet firebird.service 2>/dev/null \
-        && ! systemctl is-active --quiet reddatabase.service 2>/dev/null; then
+    if ! systemctl is-active --quiet reddatabase.service 2>/dev/null \
+        && ! systemctl is-active --quiet firebird.service 2>/dev/null; then
         return 0
     fi
 
     if echo "SELECT 1 FROM RDB\$DATABASE;" \
         | "$ISQL" -q "localhost:$DB_PATH" \
             -u "$DB_USER" -p "$DB_PASSWORD" >/dev/null 2>&1; then
-        log "Сервер Firebird открыл базу: $DB_PATH"
+        log "Сервер РЕД Базы Данных открыл базу: $DB_PATH"
     else
-        echo "[vm2-init-db] ВНИМАНИЕ: сервер Firebird не смог открыть $DB_PATH" >&2
+        echo "[vm2-init-db] ВНИМАНИЕ: сервер РЕД Базы Данных не смог открыть $DB_PATH" >&2
     fi
 }
 
@@ -105,7 +127,7 @@ if [ -e "$DB_PATH" ]; then
 fi
 
 command -v "$ISQL" >/dev/null 2>&1 || {
-    echo "Не найден $ISQL. Установите firebird-utils." >&2
+    echo "Не найден $ISQL. Установите клиент РЕД Базы Данных (isql) или пакет firebird-utils." >&2
     exit 1
 }
 

@@ -1,10 +1,10 @@
 #
-# spec file for package VM
+# spec file for package VM2
 # 
 
 Name:           vm2
-Summary:        The VM2 educational marketplace built on Flask and Firebird
-Summary(ru):    Учебный маркетплейс VM2 на Flask и Firebird
+Summary:        The VM2 educational marketplace built on Flask and RED Database
+Summary(ru):    Учебный маркетплейс VM2 на Flask и РЕД Базе Данных
 URL:            https://example.local/vm2
 License:        MIT
 
@@ -16,8 +16,7 @@ Source0:        %{name}-%{version}.tar.gz
 
 BuildArch:      noarch
 
-Requires:       firebird >= 4.0
-Requires:       firebird-utils
+Requires:       rdbexpert >= 2026.09
 Requires:       python3
 Requires:       python3-pip
 Requires:       systemd
@@ -25,17 +24,17 @@ Requires:       shadow-utils
 
 
 %description
-VM2 is a learning marketplace built on Flask and Firebird.
+VM2 is a learning marketplace built on Flask and RED Database.
 There are three roles: buyer, seller, and moderator.
 The package contains an application, a systemd service,
-and a script for automatically creating a Firebird database.
+and a script for automatically creating a database.
 
 
 %description -l ru
-VM2 — учебный маркетплейс на Flask и Firebird.
+VM2 — учебный маркетплейс на Flask и РЕД Базе Данных.
 Три роли: покупатель, продавец и модератор.
 Пакет содержит приложение, systemd-сервис и скрипт
-автоматического создания базы данных Firebird.
+автоматического создания базы данных.
 
 
 %prep
@@ -120,7 +119,7 @@ fi
 %systemd_postun_with_restart vm2.service
 
 if [ "$1" -eq 0 ]; then
-    %{__echo} "[vm2] База данных Firebird сохранена:"
+    %{__echo} "[vm2] База данных сохранена:"
     %{__echo} "[vm2]   /var/lib/vm2/vm2.fdb"
     %{__echo} "[vm2] Удалите её вручную, если она больше не нужна."
 fi

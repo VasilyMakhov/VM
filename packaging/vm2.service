@@ -1,5 +1,5 @@
 [Unit]
-Description=VM2 — учебный маркетплейс на Flask и Firebird
+Description=VM2 — учебный маркетплейс на Flask и РЕД Базе Данных
 Documentation=file:///usr/share/doc/vm2/README.md
 After=network-online.target firebird.service
 Wants=network-online.target

@@ -1,8 +1,9 @@
-# VM² — учебный маркетплейс на Flask и Firebird
+# VM² — учебный маркетплейс на Flask и РЕД Базе Данных
 
 **VM²** — курсовой проект: маркетплейс с тремя ролями — **покупатель**, **продавец** и **модератор**.
 
-Стек: Python, Flask, Jinja2, Firebird, `firebird-driver`.
+Стек: Python, Flask, Jinja2, РЕД База Данных, `firebird-driver`
+(клиентский драйвер протокола Firebird, совместимый с РЕД Базой Данных).
 
 ---
 
@@ -44,7 +45,7 @@
 ```text
 VM/
 ├── app.py                  # точка входа Flask
-├── db.py                   # подключение к Firebird
+├── db.py                   # подключение к РЕД Базе Данных
 ├── requirements.txt
 ├── routes/                 # обработчики HTTP-маршрутов
 ├── templates/              # HTML-шаблоны Jinja2
@@ -61,8 +62,9 @@ VM/
 ### Требования
 
 - Python 3.11+;
-- Firebird 4/5 или RedDatabase;
-- `isql-fb` для развёртывания базы.
+- РЕД База Данных 5.1+;
+- клиент `isql` из состава РЕД Базы Данных (`/opt/RedDatabase/bin/isql`)
+  или `isql-fb` для развёртывания базы.
 
 ### Установка
 
@@ -76,21 +78,13 @@ pip install -r requirements.txt
 
 По умолчанию используется `/db/wb_vasa.fdb`.
 
-Создать базу, применить схему и загрузить тестовые данные:
+Создать базу, применить схему и загрузить тестовые данные можно вручную:
 
 ```bash
-chmod +x scripts/init_db.sh
-./scripts/init_db.sh /db/wb_vasa.fdb
-```
-
-Если база уже существует, скрипт спросит подтверждение перед пересозданием.
-
-Ручной способ:
-
-```bash
-isql-fb -q -u SYSDBA -p masterkey -i sql/00_create_database.sql
-isql-fb -q -ch UTF8 -u SYSDBA -p masterkey /db/wb_vasa.fdb -i sql/01_schema.sql
-isql-fb -q -ch UTF8 -u SYSDBA -p masterkey /db/wb_vasa.fdb -i sql/02_seed.sql
+ISQL=/opt/RedDatabase/bin/isql
+$ISQL -q -u SYSDBA -p masterkey -i sql/00_create_database.sql
+$ISQL -q -ch UTF8 -u SYSDBA -p masterkey /db/wb_vasa.fdb -i sql/01_schema.sql
+$ISQL -q -ch UTF8 -u SYSDBA -p masterkey /db/wb_vasa.fdb -i sql/02_seed.sql
 ```
 
 ### Настройка подключения
@@ -100,9 +94,9 @@ isql-fb -q -ch UTF8 -u SYSDBA -p masterkey /db/wb_vasa.fdb -i sql/02_seed.sql
 | Переменная | По умолчанию | Назначение |
 |---|---|---|
 | `VM2_DB_PATH` | `/db/wb_vasa.fdb` | путь к файлу базы |
-| `VM2_DB_HOST` | пусто | хост Firebird; `localhost` включает подключение через сервер |
-| `VM2_DB_USER` | `SYSDBA` | пользователь Firebird |
-| `VM2_DB_PASSWORD` | `masterkey` | пароль Firebird |
+| `VM2_DB_HOST` | пусто | хост сервера РЕД Базы Данных; `localhost` включает подключение через сервер |
+| `VM2_DB_USER` | `SYSDBA` | пользователь РЕД Базы Данных |
+| `VM2_DB_PASSWORD` | `masterkey` | пароль РЕД Базы Данных |
 
 Пример:
 
@@ -145,6 +139,9 @@ http://127.0.0.1:2911
 
 ## RPM-пакет
 
+Для сборки и установки должен быть установлен сервер РЕД Базы Данных 5.1
+(каталог `/opt/RedDatabase`) и `rdbexpert`.
+
 Сборка:
 
 ```bash
@@ -159,4 +156,4 @@ sudo rpm -Uvh --replacepkgs \
 sudo systemctl enable --now vm2
 ```
 
-При установке пакет создаёт базу `/var/lib/vm2/vm2.fdb`, применяет схему и тестовые данные. Владелец файла базы определяется автоматически по пользователю сервера Firebird (`firebird` или `reddatabase`).
+При установке пакет создаёт базу `/var/lib/vm2/vm2.fdb`, применяет схему и тестовые данные. Владелец файла базы определяется автоматически по пользователю сервера РЕД Базы Данных (`reddatabase` или `firebird`).
